@@ -1,0 +1,9 @@
+{
+  "id": "4",
+  "subject": "Implement FastAPI app with API endpoints",
+  "description": "GET /api/recordings, /{id}, /{id}/map, /{id}/map/raster.png, /{id}/track, /{id}/metrics (+ events stretch)",
+  "activeForm": "Implementing API endpoints",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

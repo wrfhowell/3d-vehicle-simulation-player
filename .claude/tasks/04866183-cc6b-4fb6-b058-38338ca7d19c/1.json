@@ -1,0 +1,9 @@
+{
+  "id": "1",
+  "subject": "Set up backend project and dependencies",
+  "description": "Create backend/ layout, venv, install fastapi/uvicorn/mcap/mcap-protobuf-support/numpy/Pillow/httpx",
+  "activeForm": "Setting up backend project",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

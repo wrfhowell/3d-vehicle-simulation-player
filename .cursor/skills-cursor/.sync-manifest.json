@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "skills": {
+    "babysit": {
+      "lastSyncedAt": 1783792043214
+    },
+    "canvas": {
+      "lastSyncedAt": 1783792043214
+    },
+    "automate": {
+      "lastSyncedAt": 1783792043214
+    },
+    "create-hook": {
+      "lastSyncedAt": 1783792043214
+    },
+    "create-rule": {
+      "lastSyncedAt": 1783792043214
+    },
+    "create-skill": {
+      "lastSyncedAt": 1783792043214
+    },
+    "create-subagent": {
+      "lastSyncedAt": 1783792043214
+    },
+    "sdk": {
+      "lastSyncedAt": 1783792043214
+    },
+    "loop": {
+      "lastSyncedAt": 1783792043214
+    },
+    "migrate-to-skills": {
+      "lastSyncedAt": 1783792043214
+    },
+    "onboard": {
+      "lastSyncedAt": 1783792043214
+    },
+    "review": {
+      "lastSyncedAt": 1783792043214
+    },
+    "review-bugbot": {
+      "lastSyncedAt": 1783792043214
+    },
+    "review-security": {
+      "lastSyncedAt": 1783792043214
+    },
+    "shell": {
+      "lastSyncedAt": 1783792043214
+    },
+    "split-to-prs": {
+      "lastSyncedAt": 1783792043214
+    },
+    "statusline": {
+      "lastSyncedAt": 1783792043214
+    },
+    "update-cli-config": {
+      "lastSyncedAt": 1783792043214
+    },
+    "update-cursor-settings": {
+      "lastSyncedAt": 1783792043214
+    }
+  },
+  "lastInventoryAt": 1783722081673
+}

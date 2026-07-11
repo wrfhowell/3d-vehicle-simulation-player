@@ -1,0 +1,9 @@
+{
+  "id": "4",
+  "subject": "Build UI: transport bar, metrics sidebar, recording picker, events",
+  "description": "Play/pause/scrub/speed transport bar with event markers, uPlot metrics sidebar with synced cursor + click-to-seek, recording picker with ingest status polling, events list",
+  "activeForm": "Building UI components",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

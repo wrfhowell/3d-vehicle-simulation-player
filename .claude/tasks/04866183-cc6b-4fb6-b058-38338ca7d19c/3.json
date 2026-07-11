@@ -1,0 +1,9 @@
+{
+  "id": "3",
+  "subject": "Implement models, cache, ingest, metrics modules",
+  "description": "models.py dataclasses; cache.py S3 download + derived cache; ingest.py MCAP→Recording; metrics.py numpy series",
+  "activeForm": "Implementing ingest pipeline",
+  "status": "in_progress",
+  "blocks": [],
+  "blockedBy": []
+}

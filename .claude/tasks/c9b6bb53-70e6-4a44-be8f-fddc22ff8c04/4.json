@@ -1,0 +1,9 @@
+{
+  "id": "4",
+  "subject": "Build UI: transport bar, metrics sidebar, recording picker",
+  "description": "TransportBar (play/pause/scrub/speed, space key), MetricsSidebar with uPlot charts synced to clock + click-to-seek (follow dataviz skill), RecordingPicker with status, category legend, App layout",
+  "activeForm": "Building UI components",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

@@ -1,0 +1,42 @@
+./.cursor-server/bin/linux-x64/042b3c1a4c53f2c3808067f519fbfc67b72cad80/node
+./backend/data/NuScenes-v1.0-mini-scene-0553.mcap
+./backend/data/NuScenes-v1.0-mini-scene-0103.mcap
+./backend/data/NuScenes-v1.0-mini-scene-0655.mcap
+./backend/data/NuScenes-v1.0-mini-scene-0061.mcap
+./.cache/puppeteer/chrome/linux-150.0.7871.24/chrome-linux64/chrome
+./.cache/puppeteer/chrome-headless-shell/linux-150.0.7871.24/chrome-headless-shell-linux64/chrome-headless-shell
+.cursor-server/
+.vscode-server/
+.cache/
+.config/
+.npm/
+.ssh/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+# tooling / caches
+.cursor-server/
+.vscode-server/
+.cache/
+.claude/
+.cursor/
+.config/
+.npm/
+.ssh/
+.gitconfig
+.bash_history
+
+# python
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# node
+**/node_modules/
+**/dist/
+**/build/
+
+# logs / env
+*.log
+**/.env

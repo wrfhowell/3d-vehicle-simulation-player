@@ -1,0 +1,9 @@
+{
+  "id": "2",
+  "subject": "Build playback core: api client, clock, interpolation",
+  "description": "src/api.ts typed client, src/playback/clock.ts rAF-driven clock with subscribe, src/playback/interp.ts binary-search keyframe interpolation (lerp xyz, shortest-arc yaw)",
+  "activeForm": "Building playback core",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

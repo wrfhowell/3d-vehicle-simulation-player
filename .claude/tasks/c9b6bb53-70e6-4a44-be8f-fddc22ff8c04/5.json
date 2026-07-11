@@ -1,0 +1,9 @@
+{
+  "id": "5",
+  "subject": "Typecheck and production build",
+  "description": "tsc --noEmit and vite build pass clean",
+  "activeForm": "Verifying build",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

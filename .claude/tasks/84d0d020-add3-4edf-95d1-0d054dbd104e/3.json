@@ -1,0 +1,9 @@
+{
+  "id": "3",
+  "subject": "Build 3D scene: actors, ego, maps, FPS overlay",
+  "description": "r3f scene: InstancedMesh actors, ego vehicle, raster PNG plane, semantic polylines, OrbitControls, FPS overlay, follow-ego toggle",
+  "activeForm": "Building 3D scene",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

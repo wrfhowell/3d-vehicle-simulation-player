@@ -1,0 +1,9 @@
+{
+  "id": "5",
+  "subject": "Verify end-to-end against scene-0061",
+  "description": "curl endpoints; expect ~12 categories, 39 keyframes, ego ≈2534 samples, duration ≈19190ms, speed peak ≈9 m/s",
+  "activeForm": "Verifying backend against scene-0061",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "5",
+  "subject": "Verify end-to-end in browser",
+  "description": "Playback smooth, scrubbing instant, orbit works, FPS ~60, plots sync, map aligns",
+  "activeForm": "Verifying end-to-end",
+  "status": "in_progress",
+  "blocks": [],
+  "blockedBy": []
+}

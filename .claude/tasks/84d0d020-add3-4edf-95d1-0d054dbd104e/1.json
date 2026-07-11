@@ -1,0 +1,9 @@
+{
+  "id": "1",
+  "subject": "Scaffold Vite + React + TS frontend with deps",
+  "description": "Create frontend project with three, @react-three/fiber, @react-three/drei, zustand, uplot",
+  "activeForm": "Scaffolding frontend",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

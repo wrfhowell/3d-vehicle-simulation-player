@@ -1,0 +1,9 @@
+{
+  "id": "2",
+  "subject": "Download scene MCAP from S3 for testing",
+  "description": "List S3 prefix, download scene-0061.mcap (~500MB) into backend/data/",
+  "activeForm": "Downloading scene MCAP",
+  "status": "completed",
+  "blocks": [],
+  "blockedBy": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "3",
+  "subject": "Build 3D scene components",
+  "description": "Actors (InstancedMesh), EgoVehicle, RasterMap (PNG plane), SemanticMap (merged polylines), FpsOverlay, OrbitControls + follow-ego",
+  "activeForm": "Building 3D scene",
+  "status": "pending",
+  "blocks": [],
+  "blockedBy": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "1",
+  "subject": "Scaffold Vite React-TS app with deps",
+  "description": "Create frontend/ via Vite react-ts template; install three, @react-three/fiber, @react-three/drei, uplot; configure /api proxy to localhost:8000",
+  "activeForm": "Scaffolding Vite app",
+  "status": "in_progress",
+  "blocks": [],
+  "blockedBy": []
+}

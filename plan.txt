@@ -1,0 +1,123 @@
+ Simulation Playback Viewer — Implementation Plan
+
+ Context
+
+ Build a "YouTube-like" 3D playback app for vehicle-simulation recordings (Applied Intuition onsite exercise). Users pick a recording, watch actors move in 3D over a map, play/pause/scrub with millisecond precision, drag/orbit the camera, and see live metric plots in a right sidebar. High fidelity + low latency are the priority; lidar/camera data is explicitly out of scope for now — focus on bounding boxes, map, metrics, and playback performance. FPS must be computed and displayed in the viewer.
+
+ Stack (confirmed with user): Python + FastAPI backend, React + TypeScript + Vite frontend with Three.js via react-three-fiber.
+
+ What's actually in the data (verified by parsing scene-0061)
+
+ Source: https://sim-playback-test-data.s3.us-west-2.amazonaws.com/mcap/ — 10 NuScenes-mini scenes converted to MCAP by Foxglove, ~500MB each, ~19s duration each. Relevant channels:                                                       
+ ┌──────────────────────────┬───────────────────────────┬──────────────┬──────────────────────────────────────────┐
+ │          Topic           │          Schema           │     Rate     │                   Use                    │      ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │                          │ foxglove.SceneUpdate      │ 2Hz (39      │ Actor bounding boxes: cube               │
+ │ /markers/annotations     │ (protobuf)                │ keyframes)   │ pose/size/color in map frame, persistent │
+ │                          │                           │              │  entity id, category in metadata         │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │ /tf (map→base_link)      │ foxglove.FrameTransform   │ ~130Hz       │ Ego pose (position + quaternion)         │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤     │                          │                           │              │ pos, orientation, vel (body-frame, vel.x │
+ │ /odom                    │ JSON                      │ ~49Hz        │  = forward speed), accel, rotation_rate  │
+ │                          │                           │              │ — direct metrics source                  │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │ /imu                     │ JSON                      │ ~99Hz        │ Raw accel/gyro (secondary metrics)       │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │ /semantic_map            │ foxglove.SceneUpdate      │ 1 msg        │ 101 static polyline entities (lane       │
+ │                          │                           │              │ boundaries etc.), colored, in map frame  │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │ /map                     │ foxglove.Grid             │ 1 msg        │ RGBA raster, 0.1m cells, ~1742 cols,     │
+ │                          │                           │              │ ~16MB raw — convert to PNG texture       │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │ /drivable_area           │ foxglove.Grid             │ 2Hz          │ Skip (local grid, redundant with /map)   │
+ ├──────────────────────────┼───────────────────────────┼──────────────┼──────────────────────────────────────────┤
+ │ cameras / lidar / radar  │ —                         │ —            │ Out of scope, dropped at ingest (this is │
+ │ / diagnostics            │                           │              │  ~99% of file size)                      │     ↓
+ └──────────────────────────┴───────────────────────────┴──────────────┴──────────────────────────────────────────┘
+                                                                                                                        ↓
+ Actor categories present: vehicle.car/truck/bus.rigid/bicycle/motorcycle/construction, human.pedestrian.adult/construction_worker, movable_object.barrier/trafficcone/pushable_pullable/debris.               ↓
+
+ Key insight driving the architecture: after dropping sensor data, an entire recording's playback payload is ~1–2MB. So ↓the backend preprocesses each MCAP once into a compact in-memory/disk-cached structure, and the frontend loads the whole recording in one bulk call. All scrubbing/interpolation then happens client-side with zero network latency. Actor      ↓keyframes are 2Hz but ego is 130Hz → the client interpolates (lerp position, slerp yaw) between bracketing keyframes every rAF tick for smooth 60fps motion.                                                                                ↓
+
+ Repo layout                                                                                                            ↓
+
+ backend/                                                                                                               ↓
+   app/main.py            # FastAPI app + CORS
+   app/ingest.py          # MCAP → Recording preprocessing (mcap + mcap-protobuf-support)                               ↓
+   app/models.py          # dataclasses for Recording, ActorTrack, MetricSeries, MapData
+   app/metrics.py         # derived metric computation (numpy)                                                          ↓
+   app/events.py          # heuristic event tagging (stretch)
+   app/cache.py           # S3 download + local .mcap cache + preprocessed JSON/PNG cache                               ↓
+   data/                  # downloaded .mcap files + derived cache (gitignored)
+ frontend/                                                                                                              ↓
+   src/api.ts             # typed client
+   src/playback/clock.ts  # playback clock (rAF-driven, speed, seek)                                                    ↓
+   src/playback/interp.ts # keyframe interpolation utilities
+   src/scene/*            # r3f components: Actors, EgoVehicle, SemanticMap, RasterMap, FpsOverlay                      ↓
+   src/ui/*               # TransportBar (play/pause/scrub/speed), MetricsSidebar, RecordingPicker
+                                                                                                                        ↓
+ Backend
+                                                                                                                        ↓
+ Ingestion (ingest.py)
+                                                                                                                        ↓
+ One pass over the MCAP with iter_decoded_messages restricted to the 5 relevant topics (protobuf decoder for SceneUpdate/FrameTransform/Grid, json.loads for /odom & /imu). Produces:                                               ↓
+
+ - meta: id, duration_ms, start/end ns, actor category counts, keyframe count                                           ↓
+ - actor tracks: per entity id → {category, size, color, keyframes: [(t_ms, x, y, z, yaw)]} (yaw extracted from cube quaternion; timestamps normalized to ms-from-start)                                                                    ↓
+ - ego track: [(t_ms, x, y, z, yaw)] from map→base_link tf at 130Hz
+ - metrics: time series arrays (see below)                                                                              ↓
+ - map: semantic polylines [{points: [[x,y,z]...], color, thickness}] + raster grid rendered to PNG (Pillow, RGBA fields → image) with {origin_x, origin_y, cell_size, width, height} so the frontend can place it as a textured plane            ↓
+ - events (stretch): tagged list [{t_start_ms, t_end_ms, type, label, position}]
+                                                                                                                        ↓
+ Cache the derived output to data/<id>.derived.json (+ .png) so re-ingestion is instant. First request for a recording triggers S3 download (~500MB, one-time) then ingest (~seconds); also support pre-placed local files in data/.          ↓
+
+ Metrics (metrics.py)                                                                                                   ↓
+
+ From /odom (49Hz): speed (vel.x), longitudinal accel (accel.x), yaw (from orientation quaternion, unwrapped), yaw rate ↓(rotation_rate.z). Derived from actor tracks: distance to nearest actor and nearby actor count (per keyframe, interpolated). Each series: {name, unit, t: number[], v: number[]} — a shape that makes user-defined derived metrics   ↓(stretch) trivial to add.
+                                                                                                                        ↓
+ API
+                                                                                                                        ↓
+ GET /api/recordings                     → list from S3 prefix + local, with download/ingest status
+ GET /api/recordings/{id}                → meta (triggers ingest if needed; poll-able status while downloading)         ↓
+ GET /api/recordings/{id}/map            → semantic polylines JSON + raster PNG metadata
+ GET /api/recordings/{id}/map/raster.png → PNG texture                                                                  ↓
+ GET /api/recordings/{id}/track          → the bulk playback buffer: ego track + all actor tracks
+ GET /api/recordings/{id}/metrics        → all metric series                                                            ↓
+ GET /api/recordings/{id}/events         → tagged events (stretch)
+ This keeps the spirit of the proposed loadRecording/getMap/getCurrentFrame design but replaces per-time getCurrentFrame↓with one bulk track fetch — justified to the interviewer by the measured payload size (~1–2MB) and the ms-latency scrub requirement. track accepts optional ?start_ms&end_ms for generality (windowed loading if recordings were hours long).  ↓
+
+ Frontend                                                                                                               ↓
+                                                                                                                        ↓
+ - Playback clock: single source of truth t_ms, advanced by rAF deltas × speed multiplier when playing; seek sets it    ↓directly. Zustand (or a small custom store with refs) so the 3D scene reads t_ms per-frame without React re-renders —  ↓only UI (timestamp label, plots cursor) subscribes at throttled rate.                                                  ↓
+ - Interpolation: binary-search bracketing keyframes per track, lerp xyz + shortest-arc lerp yaw. Actors absent at time ↓(no bracketing keyframes / track ended) are hidden.
+ - Scene (r3f):
+   - RasterMap: plane with PNG texture at grid origin.
+   - SemanticMap: polylines as Line2/LineSegments (static, built once).                                                 ↓
+   - Actors: one InstancedMesh of unit cubes (per-instance matrix from pose+size, per-instance color by category) —     ↓hundreds of actors in 1 draw call; edges via a second wireframe-ish instanced pass or opacity styling. Category → color legend in UI.
+   - EgoVehicle: distinct colored box (~4.1×1.7×1.5m) + heading arrow at the interpolated 130Hz pose.
+   - OrbitControls (drei) for drag/rotate/zoom; optional "follow ego" camera toggle.                                    ↓
+   - FpsOverlay: rAF-delta rolling average, rendered as text — required by spec.                                        ↓
+ - Transport bar: play/pause (space), scrubber slider (seek on drag, ms precision), current/total time, speed selector (0.25×–4×).
+ - Metrics sidebar (right): uPlot charts (canvas, fast) for speed / accel / yaw rate / nearest-actor distance; vertical cursor line synced to t_ms; click a plot to seek. Follow the dataviz skill when building these.                        ↓
+ - Recording picker: dropdown of the 10 scenes with ingest-status indicator.
+
+ Stretch (in priority order, only if time remains)
+                                                                                                                        ↓
+ 1. Event tagging (events.py): left/right turns (yaw delta > ~45° over a sliding window, sign = direction), stops (speed < 0.2 m/s for > 1s), near-miss/collision (2D oriented-bbox overlap or center distance < threshold between ego and actor), actor-category presence. Render as markers on the scrubber timeline + clickable list that seeks to the event.
+ 2. Derived metrics: simple expression input (e.g. abs(accel)) evaluated over existing series, added as a new plot.     ↓
+
+ Build order
+
+ 1. Backend: ingest + cache for one local scene (already downloaded in scratchpad — copy it to backend/data/),          ↓meta/track/map/metrics endpoints. Verify with curl + a quick matplotlib-free sanity print (actor counts, duration, speed range).
+ 2. Frontend skeleton: Vite + r3f, load track, render actors + ego statically at t=0, OrbitControls, FPS overlay.       ↓
+ 3. Playback clock + interpolation + transport bar (play/pause/seek/speed).
+ 4. Map layers (raster PNG plane + semantic polylines).
+ 5. Metrics sidebar with synced cursor + click-to-seek.                                                                 ↓
+ 6. Recording list + S3 on-demand download flow.
+ 7. Stretch: events, derived metrics.
+                                                                                                                        ↓
+ Verification
+
+ - pytest-free quick checks are fine given the timebox, but verify end-to-end at each step:                             ↓
+   - Backend: curl localhost:8000/api/recordings/scene-0061/track | jq — expect ~12 categories, 39 keyframe timestamps, ego samples ≈ 2534, duration ≈ 19190ms; speed series peaks ≈ 9 m/s (matches /odom sample).                             ↓
+   - Frontend: open the app, confirm (a) actors visibly move smoothly during play, (b) scrubbing back/forth updates instantly with no network calls (check devtools), (c) dragging orbits the world, (d) FPS overlay shows ~60, (e) plots' ↓cursor tracks playback and clicking a plot seeks, (f) map lines/raster align under the vehicles (all share the map frame, so no transform needed).                                                                                               ↓
+ - Cross-check visual correctness against known scene-0061 content: it's an intersection scene with many barriers/cones ↓and pedestrians (verified counts above).
